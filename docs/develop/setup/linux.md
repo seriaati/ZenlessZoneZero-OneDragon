@@ -107,6 +107,7 @@ PYTHONPATH=src uv run src/zzz_od/gui/app.py
 - 游戏窗口优先取根窗口属性 `GAMESCOPE_FOCUSED_WINDOW`，再按窗口标题（`ZenlessZoneZero` / `绝区零` / 自定义标题）查找。gamescope 不维护 `_NET_CLIENT_LIST`。
 - 每次调用都检查游戏进程还在不在；游戏重启后会重新查找。
 - 窗口、截图、输入共用一个 python-xlib 连接。
+- python-xlib 0.33 的 bug：向已断开的显示发送请求时（例如游戏或 gamescope 退出），它执行 `err[1]` 抛出 `TypeError`，连接也没有标记为断开，之后再用这个连接会一直卡住。`gamescope_display.py` 包装了 `Display.send_and_recv`，把这种情况改成关闭连接并抛出 `ConnectionClosedError`，各处的 `except X_ERRORS` 就能正常重连。
 - **残留会话清理**（`gamescope_display.kill_dead_game_sessions()`）：游戏退出后（正常退出、崩溃、被结束都会出现）Wine 的 `winedevice.exe` 有时不退出，gamescope 要等它启动的进程全部退出才关闭，于是 gamescope 窗口和启动器一直留着，还占显存。Sleepy Launcher 的「结束游戏进程」只 `pkill ZenlessZoneZero`，对这种情况没用。一条龙在启动游戏前（只清理启动超过 1 分钟的会话）和 `close_game` 之后，找出命令行里启动了游戏、但下面已经没有游戏进程的 gamescope，强制结束它下面除 gamescope 以外的进程，gamescope 和启动器随后自己退出。手动清理：`pkill -9 -f winedevice.exe`（只在游戏没在运行时用）。
 
 ### 3.3. 截图

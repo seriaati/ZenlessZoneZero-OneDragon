@@ -22,6 +22,7 @@ import threading
 from pathlib import Path
 
 from Xlib import X, display, error
+from Xlib.protocol import display as protocol_display
 from Xlib.support import unix_connect
 from Xlib.xobject.drawable import Window
 
@@ -38,6 +39,23 @@ _connect_lock: threading.Lock = threading.Lock()
 
 # X 连接相关的异常 出现时说明连接或窗口已失效
 X_ERRORS: tuple[type[Exception], ...] = (error.XError, error.ConnectionClosedError, OSError)
+
+_original_send_and_recv = protocol_display.Display.send_and_recv
+
+
+def _send_and_recv(self: protocol_display.Display, *args: object, **kwargs: object) -> object:
+    # python-xlib 0.33 发送失败时执行 err[1] 自己抛出 TypeError, 连接也没有标记为断开
+    # 这里补上它原本要做的: 关闭连接并抛出 ConnectionClosedError
+    try:
+        return _original_send_and_recv(self, *args, **kwargs)
+    except TypeError as e:
+        if not isinstance(e.__context__, OSError) or self.socket_error is not None:
+            raise
+        self.close_internal(f'server: {e.__context__}')
+        raise self.socket_error from e.__context__
+
+
+protocol_display.Display.send_and_recv = _send_and_recv
 
 
 def find_game_pids() -> list[int]:
