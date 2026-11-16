@@ -17,7 +17,8 @@ dependencies = [
     "shapely==2.1.2",
     "pyclipper==1.4.0",
     "soundcard==0.4.6",
-    "librosa==0.11.0",
+    "scipy==1.17.1",
+    "requests==2.34.2",
     "gensim==4.4.0",
     "pygit2==1.19.3",
     "psutil==7.2.2",
@@ -31,6 +32,8 @@ dependencies = [
     # Linux 下用 GStreamer 读取 gamescope 的 PipeWire 画面流截图（需要系统装 libgirepository-2.0-dev 等，见 docs/develop/setup/linux.md）
     "PyGObject==3.58.1; sys_platform == 'linux'",
     "websocket-client==1.9.2",
+    # 虚拟手柄只在 Windows 用 (ViGEmBus)；Linux 装上后会改在宿主机上建 uinput 手柄 游戏在 gamescope 里收不到
+    "vgamepad==0.2.0; sys_platform == 'win32'",
 ]
 
 [dependency-groups]
@@ -47,10 +50,6 @@ dev = [
     "mcp>=2.0.0,<3",
     "uvicorn>=0.30.0",
     "pyright>=1.1.411",
-]
-
-gamepad = [
-    "vgamepad==0.1.0",
 ]
 
 [tool.uv]
