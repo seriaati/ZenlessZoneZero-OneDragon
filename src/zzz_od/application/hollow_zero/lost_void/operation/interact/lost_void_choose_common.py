@@ -63,6 +63,14 @@ class LostVoidChooseCommon(ZOperation):
             if len(art_list) > 0 and self.try_fill_by_answer_fallback(self.to_choose_num):
                 return self.click_confirm()
 
+            # 卡片被识别为“已选择”但计数仍未满 说明识别有误、实际未选中 点击一次
+            if len(art_list) == 0 and len(chosen_list) > 0:
+                for target in chosen_list[:self.to_choose_num - chosen_cnt]:
+                    log.info(f'选择决策 | 已选未计数 | 动作=点击 目标={target.artifact.display_name} 坐标=({target.rect.center.x},{target.rect.center.y})')
+                    self.ctx.controller.click(target.rect.center)
+                    self.fallback_click_count += 1
+                    time.sleep(0.3)
+
             # 兜底：无条件点击可见文本块后直接确认，避免卡死。
             self.try_choose_by_click_name_text(target_num=self.to_choose_num)
 
