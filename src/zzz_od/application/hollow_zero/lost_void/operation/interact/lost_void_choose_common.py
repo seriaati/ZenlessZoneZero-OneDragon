@@ -5,6 +5,7 @@ from cv2.typing import MatLike
 
 from one_dragon.base.geometry.point import Point
 from one_dragon.base.matcher.match_result import MatchResult
+from one_dragon.base.operation.operation_base import OperationResult
 from one_dragon.base.operation.operation_node import operation_node
 from one_dragon.base.operation.operation_round_result import OperationRoundResult
 from one_dragon.base.screen import screen_utils
@@ -85,6 +86,12 @@ class LostVoidChooseCommon(ZOperation):
                 )
 
         return self.click_confirm()
+
+    def after_operation_done(self, result: OperationResult):
+        if not result.success:
+            file_name = self.save_screenshot()
+            log.error(f'{self.display_name} 失败截图保存至 {file_name}')
+        ZOperation.after_operation_done(self, result)
 
     def select_by_layers(self, target_num: int) -> bool:
         # 选择策略：
