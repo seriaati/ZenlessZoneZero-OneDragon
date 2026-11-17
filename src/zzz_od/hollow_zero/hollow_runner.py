@@ -117,6 +117,8 @@ class HollowRunner(ZOperation):
         self._last_move_time: float = 0  # 上一次移动的时间
 
         self._handled_events: set[str] = set()  # 当前已处理过的事件 移动后清空
+        self._last_event_name: str | None = None
+        self._same_event_cnt: int = 0
 
     @operation_node(name='画面识别', is_start_node=True, node_max_retry_times=60)
     def check_screen(self) -> OperationRoundResult:
@@ -154,6 +156,16 @@ class HollowRunner(ZOperation):
         :param event_name:
         :return:
         """
+        # 事件处理“成功”但画面不变时 round_wait 不计入重试次数 会无限循环 (例如停在其他应用的确定按钮画面)
+        if event_name == self._last_event_name:
+            self._same_event_cnt += 1
+        else:
+            self._last_event_name = event_name
+            self._same_event_cnt = 1
+        if self._same_event_cnt > 20:
+            self.save_screenshot(prefix='hollow_event_stuck')
+            return self.round_fail(f'连续处理同一事件无效 [{event_name}]')
+
         normal_event = self.ctx.withered_domain.data_service.get_normal_event_by_name(event_name=event_name)
         any_match = False
         if normal_event is not None:
@@ -240,6 +252,7 @@ class HollowRunner(ZOperation):
 
         self.ctx.withered_domain.update_context_after_move(current_map, next_to_move)
         self._handled_events.clear()
+        self._last_event_name = None
 
         # 如果是特殊需要选项的格子 则使用对应的事件指令处理 可以同时用来等待移动的时间
         entry_name = next_to_move.entry.entry_name
