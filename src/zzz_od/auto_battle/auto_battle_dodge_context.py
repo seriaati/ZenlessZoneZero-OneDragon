@@ -104,6 +104,11 @@ class AudioRecorder:
         通过游戏窗口句柄找到游戏进程，只录制该进程（含子进程）的声音。
         :return: 是否按进程录制到了停止。返回 False 时（不可用或读取失败）应回退到录制输出设备
         """
+        # process_audio_capture 的 Windows 结构体在 Linux 下导入就会报错（DWORD 为 8 字节）
+        if sys.platform != 'win32':
+            log.info('当前系统不支持按进程录制音频，改为录制默认输出设备')
+            return False
+
         from one_dragon.utils.process_audio_capture import (
             ProcessAudioCapture,
             ProcessAudioCaptureError,
