@@ -144,6 +144,13 @@ class PcControllerLinux(PcControllerBase):
                 xtest.key_up('alt')
         return True
 
+    def _foreground_click(self, pos: Point | None, press_time: float = 0.1, pc_alt: bool = False) -> bool:
+        """部分第三方插件（如拍卖大亨挂机助手）会直接调用这个私有方法。
+
+        父类的实现用 pyautogui 点宿主桌面，在 Linux 下会点到桌面而不是 gamescope 里的游戏，所以改走 XTest。
+        """
+        return self.click(pos, press_time=press_time, pc_alt=pc_alt)
+
     def drag_to(
         self, end: Point, start: Point | None = None, duration: float = 0.5,
         *, timing: DragTiming | None = None,
