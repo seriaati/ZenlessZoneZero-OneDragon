@@ -39,6 +39,10 @@ if TYPE_CHECKING:
 # 业务里有很多固定像素的转向 (自动战斗 AtomicTurn、式舆防卫战、恶名狩猎等) 所以在这里统一换算。
 RELATIVE_MOVE_SCALE: float = 9.0 / 5.5
 
+# XTest 移动光标后要等游戏渲染过至少一帧再按下，否则按下会落在旧位置（游戏按帧读取指针）。
+# 游戏限 30 帧时一帧约 33 ms，原来的 20 ms 会让设置页的页签和下拉框点击时灵时不灵；取 2~3 帧的余量。
+MOVE_SETTLE_SECONDS: float = 0.1
+
 
 class PcControllerLinux(PcControllerBase):
 
@@ -131,7 +135,7 @@ class PcControllerLinux(PcControllerBase):
         try:
             if click_pos is not None:
                 xtest.move_to(click_pos)
-                time.sleep(0.02)
+                time.sleep(MOVE_SETTLE_SECONDS)
             xtest.mouse_down()
             time.sleep(max(TAP_HOLD_SECONDS, press_time))
             xtest.mouse_up()
@@ -166,7 +170,7 @@ class PcControllerLinux(PcControllerBase):
             return
 
         xtest.move_to(from_pos)
-        time.sleep(0.02)
+        time.sleep(MOVE_SETTLE_SECONDS)
         xtest.mouse_down()
         try:
             press_wait = 0.02 if timing is None else timing.press_wait
